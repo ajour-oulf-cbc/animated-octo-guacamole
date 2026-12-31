@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام أرشيف الوثائق</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F1E6;
+  --paper-deep:#EFE7D6;
+  --ink:#2B2723;
+  --ink-soft:#5A534A;
+  --maroon:#8B2A2E;
+  --maroon-dark:#6E2024;
+  --gold:#B08D45;
+  --teal:#1F3A3D;
+  --teal-deep:#162C2E;
+  --card:#FFFFFF;
+  --border:#E1D6BE;
+  --green:#3E6B4F;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'Cairo',sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  min-height:100vh;
+}
+#app{display:flex;min-height:100vh;}
+
+/* ===== Sidebar ===== */
+.sidebar{
+  width:230px;
+  background:linear-gradient(180deg,var(--teal),var(--teal-deep));
+  color:#EFE9DC;
+  display:flex;
+  flex-direction:column;
+  padding:22px 14px;
+  flex-shrink:0;
+}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:28px;padding:0 4px;}
+.stamp{
+  width:42px;height:42px;border-radius:50%;
+  border:2px dashed var(--gold);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'El Messiri',serif;font-weight:700;color:var(--gold);font-size:11px;
+  flex-shrink:0;
+  text-align:center;line-height:1.1;
+}
+.brand h1{font-family:'El Messiri',serif;font-size:17px;margin:0;color:#F3EEE2;}
+.brand span{font-size:11px;color:#A9BDBE;display:block;}
+
+.nav-btn{
+  display:flex;align-items:center;gap:10px;
+  width:100%;text-align:right;
+  background:transparent;border:none;color:#CFE0DF;
+  padding:11px 12px;border-radius:8px;font-size:14.5px;font-family:'Cairo',sans-serif;font-weight:600;
+  cursor:pointer;margin-bottom:4px;transition:.15s;
+}
+.nav-btn svg{width:18px;height:18px;flex-shrink:0;}
+.nav-btn:hover{background:rgba(255,255,255,.07);}
+.nav-btn.active{background:var(--maroon);color:#fff;}
+.sidebar-footer{margin-top:auto;display:flex;flex-direction:column;gap:6px;}
+.sidebar-footer button{
+  background:rgba(255,255,255,.06);color:#CFE0DF;border:1px solid rgba(255,255,255,.12);
+  padding:8px;border-radius:8px;font-size:12.5px;cursor:pointer;font-family:'Cairo',sans-serif;
+}
+.sidebar-footer button:hover{background:rgba(255,255,255,.13);}
+
+/* ===== Main ===== */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;}
+.topbar{
+  background:var(--card);border-bottom:1px solid var(--border);
+  padding:16px 26px;display:flex;align-items:center;justify-content:space-between;
+}
+.topbar h2{margin:0;font-family:'El Messiri',serif;font-size:21px;color:var(--maroon-dark);}
+.topbar .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+.content{padding:24px 26px;flex:1;overflow-y:auto;}
+.view{display:none;}
+.view.active{display:block;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+/* ===== Cards / grid ===== */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px;border-right:4px solid var(--maroon);
+}
+.stat-card .num{font-size:28px;font-weight:800;color:var(--teal-deep);font-family:'El Messiri',serif;}
+.stat-card .lbl{font-size:13px;color:var(--ink-soft);margin-top:4px;}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.panel h3{margin:0 0 14px;font-family:'El Messiri',serif;font-size:17px;color:var(--teal-deep);border-bottom:1px solid var(--border);padding-bottom:10px;}
+
+/* category bars */
+.cat-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13.5px;}
+.cat-row .cname{width:140px;flex-shrink:0;color:var(--ink-soft);}
+.cat-bar-bg{flex:1;background:var(--paper-deep);border-radius:6px;height:9px;overflow:hidden;}
+.cat-bar{height:100%;background:linear-gradient(90deg,var(--gold),var(--maroon));}
+.cat-count{width:32px;text-align:left;font-weight:700;color:var(--teal-deep);}
+
+/* ===== Buttons ===== */
+.btn{
+  border:none;border-radius:8px;padding:10px 18px;font-family:'Cairo',sans-serif;font-weight:700;
+  font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:.15s;
+}
+.btn svg{width:16px;height:16px;}
+.btn-primary{background:var(--maroon);color:#fff;}
+.btn-primary:hover{background:var(--maroon-dark);}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--ink);}
+.btn-outline:hover{background:var(--paper-deep);}
+.btn-sm{padding:6px 9px;font-size:12.5px;border-radius:6px;}
+.icon-btn{
+  background:var(--paper-deep);border:1px solid var(--border);border-radius:6px;
+  width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.icon-btn svg{width:15px;height:15px;color:var(--ink-soft);}
+.icon-btn:hover{background:#fff;}
+.icon-btn.danger:hover svg{color:#B5302F;}
+.icon-btn.danger:hover{border-color:#B5302F;}
+
+/* ===== Forms ===== */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field.full{grid-column:1/-1;}
+label{font-size:13px;font-weight:700;color:var(--ink-soft);}
+input,select,textarea{
+  font-family:'Cairo',sans-serif;border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;font-size:14px;background:#FCFAF5;color:var(--ink);
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px;}
+textarea{resize:vertical;min-height:80px;}
+.form-actions{margin-top:18px;display:flex;gap:10px;justify-content:flex-start;}
+
+/* ===== Table ===== */
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+.filters input,.filters select{flex:1;min-width:140px;}
+table{width:100%;border-collapse:collapse;font-size:13.5px;}
+thead th{
+  background:var(--teal-deep);color:#EFE9DC;text-align:right;padding:10px 12px;font-size:12.5px;
+  position:sticky;top:0;
+}
+thead th:first-child{border-radius:8px 0 0 0;}
+thead th:last-child{border-radius:0 8px 0 0;}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--ink);}
+tbody tr:hover{background:var(--paper-deep);}
+.badge{
+  display:inline-block;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:700;
+  background:#E8E0CB;color:var(--teal-deep);
+}
+.actions-cell{display:flex;gap:5px;}
+.empty-state{text-align:center;padding:50px 20px;color:var(--ink-soft);}
+.empty-state .stamp{margin:0 auto 14px;width:60px;height:60px;font-size:13px;}
+
+/* ===== Modal ===== */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(20,25,25,.55);display:none;
+  align-items:center;justify-content:center;z-index:100;padding:20px;
+}
+.modal-overlay.show{display:flex;}
+.modal-box{
+  background:var(--card);border-radius:12px;max-width:640px;width:100%;max-height:85vh;overflow-y:auto;
+  padding:0;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.3);
+}
+.modal-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.modal-head h3{margin:0;font-family:'El Messiri',serif;color:var(--maroon-dark);}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink-soft);}
+.modal-body{padding:22px;}
+
+/* Record card (used inside preview / print / exports) */
+.record-card{border:1px solid var(--border);border-radius:10px;padding:20px;position:relative;background:#fff;}
+.record-card .watermark{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'El Messiri',serif;font-size:42px;color:rgba(139,42,46,.06);
+  transform:rotate(-22deg);pointer-events:none;white-space:nowrap;font-weight:700;
+}
+.record-card .rc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--maroon);padding-bottom:12px;margin-bottom:14px;position:relative;z-index:1;}
+.record-card .rc-title{font-family:'El Messiri',serif;font-size:19px;color:var(--maroon-dark);margin:0 0 4px;}
+.record-card .rc-num{font-size:12.5px;color:var(--ink-soft);}
+.rc-table{width:100%;border-collapse:collapse;font-size:13.5px;position:relative;z-index:1;}
+.rc-table td{padding:7px 4px;border-bottom:1px dashed var(--border);}
+.rc-table td:first-child{color:var(--ink-soft);width:130px;font-weight:700;}
+.rc-notes{margin-top:12px;font-size:13.5px;background:var(--paper-deep);padding:10px 12px;border-radius:8px;position:relative;z-index:1;}
+.rc-img{max-width:100%;max-height:260px;border-radius:8px;margin-top:12px;border:1px solid var(--border);}
+
+@media (max-width:880px){
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .form-grid{grid-template-columns:1fr;}
+  .sidebar{width:64px;padding:18px 8px;}
+  .brand h1,.brand span,.nav-btn span.lbl{display:none;}
+  .sidebar-footer button span{display:none;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="stamp">أرشيف</div>
+      <div><h1>نظام الأرشيف</h1><span>تنظيم الوثائق الورقية</span></div>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span class="lbl">لوحة البيانات</span>
+      </button>
+      <button class="nav-btn" data-view="records">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v4H4zM4 10h16v10H4z"/><path d="M8 14h8M8 17h5"/></svg>
+        <span class="lbl">السجلات</span>
+      </button>
+      <button class="nav-btn" data-view="add">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <span class="lbl">إضافة سجل جديد</span>
+      </button>
+      <button class="nav-btn" data-view="categories">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>
+        <span class="lbl">التصنيفات</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <button id="btnBackup"><span>⬇</span> <span>نسخة احتياطية</span></button>
+      <button id="btnImport"><span>⬆</span> <span>استيراد بيانات</span></button>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle">لوحة البيانات</h2>
+        <div class="sub" id="pageSub">نظرة عامة على أرشيف الوثائق</div>
+      </div>
+      <div style="font-size:12.5px;color:var(--ink-soft)" id="todayDate"></div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===== Dashboard ===== -->
+      <section class="view active" id="view-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="num" id="statTotal">0</div><div class="lbl">إجمالي السجلات</div></div>
+          <div class="stat-card" style="border-color:var(--gold)"><div class="num" id="statMonth">0</div><div class="lbl">أضيفت هذا الشهر</div></div>
+          <div class="stat-card" style="border-color:var(--teal)"><div class="num" id="statCats">0</div><div class="lbl">عدد التصنيفات</div></div>
+          <div class="stat-card" style="border-color:var(--green)"><div class="num" id="statAttach">0</div><div class="lbl">سجلات بها مرفقات</div></div>
+        </div>
+        <div class="panel">
+          <h3>توزيع السجلات حسب التصنيف</h3>
+          <div id="catChart"></div>
+        </div>
+        <div class="panel">
+          <h3>آخر السجلات المضافة</h3>
+          <table>
+            <thead><tr><th>رقم الأرشيف</th><th>العنوان</th><th>التصنيف</th><th>التاريخ</th><th></th></tr></thead>
+            <tbody id="recentTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== Records ===== -->
+      <section class="view" id="view-records">
+        <div class="panel">
+          <div class="filters">
+            <input type="text" id="searchInput" placeholder="بحث برقم الأرشيف، العنوان أو الملاحظات...">
+            <select id="filterCat"><option value="">كل التصنيفات</option></select>
+            <input type="date" id="filterFrom" title="من تاريخ">
+            <input type="date" id="filterTo" title="إلى تاريخ">
+            <button class="btn btn-outline btn-sm" id="btnClearFilters">إلغاء الفلاتر</button>
+          </div>
+          <div style="overflow-x:auto">
+          <table>
+            <thead><tr>
+              <th>رقم الأرشيف</th><th>العنوان</th><th>التصنيف</th><th>التاريخ</th><th>موقع الحفظ</th><th>الإجراءات</th>
+            </tr></thead>
+            <tbody id="recordsTbody"></tbody>
+          </table>
+          </div>
+          <div id="noRecords" class="empty-state" style="display:none">
+            <div class="stamp">لا يوجد</div>
+            <p>لا توجد سجلات مطابقة. ابدأ بإضافة سجل جديد من القائمة الجانبية.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Add / Edit form ===== -->
+      <section class="view" id="view-add">
+        <div class="panel">
+          <h3 id="formHeading">إضافة سجل أرشيفي جديد</h3>
+          <form id="recordForm">
+            <input type="hidden" id="recId">
+            <div class="form-grid">
+              <div class="field">
+                <label>رقم الأرشيف</label>
+                <input type="text" id="fArchiveNo" required>
+              </div>
+              <div class="field">
+                <label>التصنيف</label>
+                <select id="fCategory" required></select>
+              </div>
+              <div class="field full">
+                <label>عنوان / موضوع الوثيقة</label>
+                <input type="text" id="fTitle" required placeholder="مثال: عقد إيجار مكتب فرع الرياض">
+              </div>
+              <div class="field">
+                <label>تاريخ الوثيقة</label>
+                <input type="date" id="fDate" required>
+              </div>
+              <div class="field">
+                <label>موقع الحفظ (الرف / الصندوق / الملف)</label>
+                <input type="text" id="fLocation" placeholder="مثال: خزانة 2 - رف 3 - ملف 14">
+              </div>
+              <div class="field full">
+                <label>ملاحظات</label>
+                <textarea id="fNotes" placeholder="أي تفاصيل إضافية عن الوثيقة..."></textarea>
+              </div>
+              <div class="field full">
+                <label>إرفاق صورة من الوثيقة (اختياري)</label>
+                <input type="file" id="fAttachment" accept="image/*">
+                <img id="attachPreview" style="display:none;max-width:200px;margin-top:8px;border-radius:8px;border:1px solid var(--border)">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">حفظ السجل</button>
+              <button type="button" class="btn btn-outline" id="btnCancelForm">إلغاء</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===== Categories ===== -->
+      <section class="view" id="view-categories">
+        <div class="panel">
+          <h3>إدارة التصنيفات</h3>
+          <div style="display:flex;gap:10px;margin-bottom:18px;">
+            <input type="text" id="newCatInput" placeholder="اسم تصنيف جديد..." style="flex:1">
+            <button class="btn btn-primary" id="btnAddCat">إضافة</button>
+          </div>
+          <div id="catList"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===== Preview Modal ===== -->
+<div class="modal-overlay" id="previewModal">
+  <div class="modal-box">
+    <div class="modal-head"><h3>معاينة السجل</h3><button class="modal-close" id="closePreview">✕</button></div>
+    <div class="modal-body" id="previewBody"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+/* ============ ICONS ============ */
+const ICONS = {
+  eye:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  printer:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="1"/><path d="M6 17h12v5H6z"/></svg>`,
+  word:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8l1.5 8L10 9l1.5 7L13 8"/></svg>`,
+  pdf:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 13h2.2c1 0 1.6-.6 1.6-1.5S10.2 10 9.2 10H7v6M14 10v6h1.5a2 2 0 0 0 0-6H14z"/></svg>`,
+  trash:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>`,
+  edit:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>`
+};
+function iconBtn(name,cls,title){return `<button class="icon-btn ${cls||''}" data-action="${name}" title="${title}">${ICONS[name]}</button>`;}
+
+/* ============ DB ============ */
+const DB_KEY='archiveDB_v1';
+let db = loadDB();
+function loadDB(){
+  const raw = localStorage.getItem(DB_KEY);
+  if(raw) return JSON.parse(raw);
+  return {nextId:1, categories:['عقود','فواتير','خطابات وارد','خطابات صادر','تقارير','قرارات وتعاميم','أخرى'], records:[]};
+}
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+/* ============ NAV ============ */
+const views = ['dashboard','records','add','categories'];
+const titles = {dashboard:['لوحة البيانات','نظرة عامة على أرشيف الوثائق'],
+  records:['السجلات الأرشيفية','تصفح، بحث وتصدير سجلات الأرشيف'],
+  add:['إضافة سجل جديد','تسجيل وثيقة ورقية جديدة في الأرشيف'],
+  categories:['إدارة التصنيفات','تنظيم تصنيفات الوثائق الأرشيفية']};
+
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>switchView(btn.dataset.view));
+});
+function switchView(name){
+  views.forEach(v=>{
+    document.getElementById('view-'+v).classList.toggle('active', v===name);
+  });
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  document.getElementById('pageTitle').textContent = titles[name][0];
+  document.getElementById('pageSub').textContent = titles[name][1];
+  if(name==='records') renderRecordsTable();
+  if(name==='dashboard') renderDashboard();
+  if(name==='categories') renderCategories();
+  if(name==='add' && !editingId) resetForm();
+}
+
+/* ============ Categories select fill ============ */
+function fillCategorySelects(){
+  const sel = document.getElementById('fCategory');
+  const filt = document.getElementById('filterCat');
+  sel.innerHTML = db.categories.map(c=>`<option value="${c}">${c}</option>`).join('');
+  filt.innerHTML = '<option value="">كل التصنيفات</option>' + db.categories.map(c=>`<option value="${c}">${c}</option>`).join('');
+}
+
+/* ============ Dashboard ============ */
+function renderDashboard(){
+  document.getElementById('statTotal').textContent = db.records.length;
+  const now = new Date();
+  const thisMonth = db.records.filter(r=>{
+    const d = new Date(r.createdAt);
+    return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+  }).length;
+  document.getElementById('statMonth').textContent = thisMonth;
+  document.getElementById('statCats').textContent = db.categories.length;
+  document.getElementById('statAttach').textContent = db.records.filter(r=>r.attachment).length;
+
+  const counts = {};
+  db.categories.forEach(c=>counts[c]=0);
+  db.records.forEach(r=>{counts[r.category]=(counts[r.category]||0)+1;});
+  const max = Math.max(1, ...Object.values(counts));
+  document.getElementById('catChart').innerHTML = Object.entries(counts).map(([c,n])=>`
+    <div class="cat-row">
+      <div class="cname">${c}</div>
+      <div class="cat-bar-bg"><div class="cat-bar" style="width:${(n/max*100)}%"></div></div>
+      <div class="cat-count">${n}</div>
+    </div>`).join('') || '<p style="color:var(--ink-soft)">لا توجد بيانات بعد.</p>';
+
+  const recent = [...db.records].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
+  document.getElementById('recentTbody').innerHTML = recent.map(r=>`
+    <tr>
+      <td><span class="badge">${r.archiveNo}</span></td>
+      <td>${escapeHtml(r.title)}</td>
+      <td>${escapeHtml(r.category)}</td>
+      <td>${r.date||'—'}</td>
+      <td>${iconBtn('eye','','معاينة')}</td>
+    </tr>`).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--ink-soft)">لا توجد سجلات بعد</td></tr>`;
+  recentTbody().querySelectorAll('[data-action="eye"]').forEach((b,i)=>b.addEventListener('click',()=>previewRecord(recent[i].id)));
+}
+function recentTbody(){return document.getElementById('recentTbody');}
+
+/* ============ Records table ============ */
+function getFiltered(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const cat = document.getElementById('filterCat').value;
+  const from = document.getElementById('filterFrom').value;
+  const to = document.getElementById('filterTo').value;
+  return db.records.filter(r=>{
+    if(cat && r.category!==cat) return false;
+    if(from && r.date && r.date<from) return false;
+    if(to && r.date && r.date>to) return false;
+    if(q){
+      const hay = (r.archiveNo+' '+r.title+' '+(r.notes||'')+' '+(r.location||'')).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a,b)=>b.createdAt-a.createdAt);
+}
+function renderRecordsTable(){
+  const list = getFiltered();
+  const tbody = document.getElementById('recordsTbody');
+  document.getElementById('noRecords').style.display = list.length? 'none':'block';
+  tbody.innerHTML = list.map(r=>`
+    <tr data-id="${r.id}">
+      <td><span class="badge">${escapeHtml(r.archiveNo)}</span></td>
+      <td>${escapeHtml(r.title)}</td>
+      <td>${escapeHtml(r.category)}</td>
+      <td>${r.date||'—'}</td>
+      <td>${escapeHtml(r.location||'—')}</td>
+      <td><div class="actions-cell">
+        ${iconBtn('eye','','معاينة')}
+        ${iconBtn('printer','','طباعة')}
+        ${iconBtn('word','','تصدير Word')}
+        ${iconBtn('pdf','','تصدير PDF')}
+        ${iconBtn('edit','','تعديل')}
+        ${iconBtn('trash','danger','حذف')}
+      </div></td>
+    </tr>`).join('');
+  tbody.querySelectorAll('tr').forEach(tr=>{
+    const id = Number(tr.dataset.id);
+    tr.querySelector('[data-action="eye"]').addEventListener('click',()=>previewRecord(id));
+    tr.querySelector('[data-action="printer"]').addEventListener('click',()=>printRecord(id));
+    tr.querySelector('[data-action="word"]').addEventListener('click',()=>exportWord(id));
+    tr.querySelector('[data-action="pdf"]').addEventListener('click',()=>exportPDF(id));
+    tr.querySelector('[data-action="edit"]').addEventListener('click',()=>editRecord(id));
+    tr.querySelector('[data-action="trash"]').addEventListener('click',()=>deleteRecord(id));
+  });
+}
+['searchInput','filterCat','filterFrom','filterTo'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',renderRecordsTable);
+  document.getElementById(id).addEventListener('change',renderRecordsTable);
+});
+document.getElementById('btnClearFilters').addEventListener('click',()=>{
+  document.getElementById('searchInput').value='';
+  document.getElementById('filterCat').value='';
+  document.getElementById('filterFrom').value='';
+  document.getElementById('filterTo').value='';
+  renderRecordsTable();
+});
+
+/* ============ Add / Edit form ============ */
+let editingId = null;
+let pendingAttachment = null;
+document.getElementById('fAttachment').addEventListener('change',e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    pendingAttachment = ev.target.result;
+    const img = document.getElementById('attachPreview');
+    img.src = pendingAttachment; img.style.display='block';
+  };
+  reader.readAsDataURL(file);
+});
+function resetForm(){
+  editingId = null; pendingAttachment = null;
+  document.getElementById('formHeading').textContent='إضافة سجل أرشيفي جديد';
+  document.getElementById('recordForm').reset();
+  document.getElementById('attachPreview').style.display='none';
+  document.getElementById('fArchiveNo').value = suggestArchiveNo();
+}
+function suggestArchiveNo(){
+  const year = new Date().getFullYear();
+  return `AR-${year}-${String(db.nextId).padStart(4,'0')}`;
+}
+document.getElementById('btnCancelForm').addEventListener('click',()=>{resetForm(); switchView('records');});
+
+document.getElementById('recordForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const rec = {
+    id: editingId || db.nextId++,
+    archiveNo: document.getElementById('fArchiveNo').value.trim(),
+    category: document.getElementById('fCategory').value,
+    title: document.getElementById('fTitle').value.trim(),
+    date: document.getElementById('fDate').value,
+    location: document.getElementById('fLocation').value.trim(),
+    notes: document.getElementById('fNotes').value.trim(),
+    attachment: pendingAttachment !== null ? pendingAttachment : (editingId ? (db.records.find(r=>r.id===editingId)||{}).attachment : null),
+    createdAt: editingId ? (db.records.find(r=>r.id===editingId)||{}).createdAt : Date.now()
+  };
+  if(editingId){
+    const idx = db.records.findIndex(r=>r.id===editingId);
+    db.records[idx]=rec;
+  } else {
+    db.records.push(rec);
+  }
+  saveDB();
+  resetForm();
+  switchView('records');
+});
+
+function editRecord(id){
+  const r = db.records.find(x=>x.id===id);
+  if(!r) return;
+  editingId = id; pendingAttachment = null;
+  document.getElementById('formHeading').textContent='تعديل السجل: '+r.archiveNo;
+  document.getElementById('fArchiveNo').value = r.archiveNo;
+  document.getElementById('fCategory').value = r.category;
+  document.getElementById('fTitle').value = r.title;
+  document.getElementById('fDate').value = r.date;
+  document.getElementById('fLocation').value = r.location;
+  document.getElementById('fNotes').value = r.notes;
+  const img = document.getElementById('attachPreview');
+  if(r.attachment){ img.src=r.attachment; img.style.display='block'; } else { img.style.display='none'; }
+  switchView('add');
+}
+
+function deleteRecord(id){
+  const r = db.records.find(x=>x.id===id);
+  if(!r) return;
+  if(!confirm(`هل تريد حذف السجل "${r.title}" نهائياً؟`)) return;
+  db.records = db.records.filter(x=>x.id!==id);
+  saveDB();
+  renderRecordsTable();
+  renderDashboard();
+}
+
+/* ============ Categories ============ */
+function renderCategories(){
+  document.getElementById('catList').innerHTML = db.categories.map((c,i)=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;">
+      <span>${escapeHtml(c)}</span>
+      <button class="icon-btn danger" data-i="${i}">${ICONS.trash}</button>
+    </div>`).join('');
+  document.getElementById('catList').querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const i = Number(b.dataset.i);
+      const cat = db.categories[i];
+      const used = db.records.some(r=>r.category===cat);
+      if(used && !confirm(`هذا التصنيف مستخدم في سجلات حالية. حذفه لن يحذف السجلات. متابعة؟`)) return;
+      db.categories.splice(i,1); saveDB(); renderCategories(); fillCategorySelects();
+    });
+  });
+}
+document.getElementById('btnAddCat').addEventListener('click',()=>{
+  const inp = document.getElementById('newCatInput');
+  const val = inp.value.trim();
+  if(!val) return;
+  if(db.categories.includes(val)){ inp.value=''; return; }
+  db.categories.push(val);
+  saveDB(); inp.value='';
+  renderCategories(); fillCategorySelects();
+});
+
+/* ============ Preview ============ */
+function previewRecord(id){
+  const r = db.records.find(x=>x.id===id);
+  if(!r) return;
+  document.getElementById('previewBody').innerHTML = recordCardHTML(r);
+  document.getElementById('previewModal').classList.add('show');
+}
+document.getElementById('closePreview').addEventListener('click',()=>document.getElementById('previewModal').classList.remove('show'));
+document.getElementById('previewModal').addEventListener('click',e=>{ if(e.target.id==='previewModal') e.currentTarget.classList.remove('show'); });
+
+function recordCardHTML(r){
+  return `
+  <div class="record-card">
+    <div class="watermark">نسخة أرشيفية</div>
+    <div class="rc-head">
+      <div>
+        <p class="rc-title">${escapeHtml(r.title)}</p>
+        <p class="rc-num">رقم الأرشيف: ${escapeHtml(r.archiveNo)}</p>
+      </div>
+      <div class="stamp" style="margin:0">أرشيف</div>
+    </div>
+    <table class="rc-table">
+      <tr><td>التصنيف</td><td>${escapeHtml(r.category)}</td></tr>
+      <tr><td>تاريخ الوثيقة</td><td>${r.date||'—'}</td></tr>
+      <tr><td>موقع الحفظ</td><td>${escapeHtml(r.location||'—')}</td></tr>
+      <tr><td>تاريخ الإدخال</td><td>${new Date(r.createdAt).toLocaleDateString('ar-EG')}</td></tr>
+    </table>
+    ${r.notes? `<div class="rc-notes"><strong>ملاحظات:</strong> ${escapeHtml(r.notes)}</div>`:''}
+    ${r.attachment? `<img class="rc-img" src="${r.attachment}">`:''}
+  </div>`;
+}
+
+/* ============ Print ============ */
+function printRecord(id){
+  const r = db.records.find(x=>x.id===id);
+  if(!r) return;
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+    <title>طباعة - ${escapeHtml(r.archiveNo)}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=El+Messiri:wght@700&display=swap" rel="stylesheet">
+    <style>
+      body{font-family:'Cairo',sans-serif;padding:30px;color:#2B2723;}
+      .record-card{border:1px solid #E1D6BE;border-radius:10px;padding:24px;position:relative;}
+      .watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'El Messiri',serif;font-size:46px;color:rgba(139,42,46,.07);transform:rotate(-22deg);white-space:nowrap;font-weight:700;}
+      .rc-head{display:flex;justify-content:space-between;border-bottom:2px solid #8B2A2E;padding-bottom:12px;margin-bottom:16px;position:relative;z-index:1;}
+      .rc-title{font-family:'El Messiri',serif;font-size:20px;color:#6E2024;margin:0 0 4px;}
+      .rc-num{font-size:13px;color:#5A534A;}
+      .stamp{width:48px;height:48px;border-radius:50%;border:2px dashed #B08D45;display:flex;align-items:center;justify-content:center;font-family:'El Messiri',serif;font-weight:700;color:#B08D45;font-size:12px;}
+      table{width:100%;border-collapse:collapse;font-size:14px;position:relative;z-index:1;}
+      td{padding:8px 4px;border-bottom:1px dashed #E1D6BE;}
+      td:first-child{color:#5A534A;font-weight:700;width:140px;}
+      .rc-notes{margin-top:14px;font-size:14px;background:#EFE7D6;padding:12px;border-radius:8px;position:relative;z-index:1;}
+      img{max-width:100%;max-height:300px;margin-top:14px;border-radius:8px;border:1px solid #E1D6BE;}
+      @media print{ body{padding:0;} }
+    </style></head><body>${recordCardHTML(r)}</body></html>`);
+  w.document.close();
+  w.onload = ()=>{ setTimeout(()=>{ w.focus(); w.print(); }, 350); };
+}
+
+/* ============ Export Word ============ */
+function exportWord(id){
+  const r = db.records.find(x=>x.id===id);
+  if(!r) return;
+  const cardHtml = recordCardHTML(r).replace(/class="watermark">.*?<\/div>/,'class="watermark"></div>');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+  <head><meta charset="utf-8"><title>${escapeHtml(r.archiveNo)}</title></head>
+  <body dir="rtl" style="font-family:Arial, 'Segoe UI'; font-size:14px; color:#2B2723;">
+    <h2 style="color:#6E2024;">${escapeHtml(r.title)}</h2>
+    <p><strong>رقم الأرشيف:</strong> ${escapeHtml(r.archiveNo)}</p>
+    <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;" dir="rtl">
+      <tr><td style="font-weight:bold;background:#F6F1E6;">التصنيف</td><td>${escapeHtml(r.category)}</td></tr>
+      <tr><td style="font-weight:bold;background:#F6F1E6;">تاريخ الوثيقة</td><td>${r.date||'—'}</td></tr>
+      <tr><td style="font-weight:bold;background:#F6F1E6;">موقع الحفظ</td><td>${escapeHtml(r.location||'—')}</td></tr>
+      <tr><td style="font-weight:bold;background:#F6F1E6;">تاريخ الإدخال</td><td>${new Date(r.createdAt).toLocaleDateString('ar-EG')}</td></tr>
+    </table>
+    ${r.notes? `<p><strong>ملاحظات:</strong> ${escapeHtml(r.notes)}</p>`:''}
+    ${r.attachment? `<p><img src="${r.attachment}" style="max-width:500px;"></p>`:''}
+  </body></html>`;
+  const blob = new Blob(['\ufeff', html], {type:'application/msword'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${r.archiveNo} - ${r.title}.doc`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* ============ Export PDF ============ */
+async function exportPDF(id){
+  const r = db.records.find(x=>x.id===id);
+  if(!r) return;
+  const holder = document.createElement('div');
+  holder.style.position='fixed'; holder.style.left='-9999px'; holder.style.top='0';
+  holder.style.width='600px'; holder.style.background='#fff';
+  holder.innerHTML = recordCardHTML(r);
+  document.body.appendChild(holder);
+  await new Promise(res=>setTimeout(res,150));
+  try{
+    const canvas = await html2canvas(holder, {scale:2, useCORS:true});
+    const imgData = canvas.toDataURL('image/png');
+    const {jsPDF} = window.jspdf;
+    const pdf = new jsPDF({unit:'pt', format:'a4'});
+    const pageWidth = pdf.internal.pageSize.getWidth() - 60;
+    const props = pdf.getImageProperties(imgData);
+    const imgHeight = (props.height * pageWidth) / props.width;
+    pdf.addImage(imgData,'PNG',30,30,pageWidth,imgHeight);
+    pdf.save(`${r.archiveNo} - ${r.title}.pdf`);
+  }catch(err){
+    alert('حدث خطأ أثناء إنشاء ملف PDF. تأكد من الاتصال بالإنترنت عند أول استخدام.');
+  }
+  holder.remove();
+}
+
+/* ============ Backup / Import ============ */
+document.getElementById('btnBackup').addEventListener('click',()=>{
+  const blob = new Blob([JSON.stringify(db,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download = `نسخة_احتياطية_الأرشيف_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('btnImport').addEventListener('click',()=>document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change',e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(!data.records || !data.categories) throw new Error('صيغة غير صحيحة');
+      if(confirm('سيتم استبدال البيانات الحالية بالبيانات المستوردة. هل تريد المتابعة؟')){
+        db = data; saveDB();
+        fillCategorySelects(); renderDashboard(); renderRecordsTable(); renderCategories();
+        alert('تم استيراد البيانات بنجاح.');
+      }
+    }catch(err){ alert('ملف غير صالح للاستيراد.'); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+});
+
+/* ============ Utils ============ */
+function escapeHtml(str){
+  if(str===undefined||str===null) return '';
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ============ Init ============ */
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+fillCategorySelects();
+resetForm();
+renderDashboard();
+renderRecordsTable();
+renderCategories();
+</script>
+</body>
+</html>

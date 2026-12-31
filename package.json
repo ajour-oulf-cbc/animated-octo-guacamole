@@ -1,0 +1,35 @@
+{
+  "name": "archive-system",
+  "version": "1.0.0",
+  "description": "نظام أرشيف الوثائق",
+  "author": "ajour-oulf-cbc",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.archive.system",
+    "productName": "نظام أرشيف الوثائق",
+    "artifactName": "Archive-System-Setup.${ext}",
+    "files": [
+      "index.html",
+      "main.js",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "نظام أرشيف الوثائق"
+    }
+  }
+}
